@@ -153,9 +153,33 @@ type ProductListCardProps = {
   onAdd: (name: string) => boolean
 }
 
+type ProductAutoResetSettings = {
+  enabled: boolean
+  lastResetAt: number
+}
+
+const productAutoResetInterval = 5 * 24 * 60 * 60 * 1000
+
+function readProductAutoResetSettings(storageKey: string): ProductAutoResetSettings {
+  try {
+    const stored = localStorage.getItem(storageKey)
+    if (!stored) return { enabled: false, lastResetAt: Date.now() }
+    const parsed: unknown = JSON.parse(stored)
+    if (typeof parsed !== 'object' || parsed === null) return { enabled: false, lastResetAt: Date.now() }
+    const settings = parsed as Partial<ProductAutoResetSettings>
+    return {
+      enabled: settings.enabled === true,
+      lastResetAt: typeof settings.lastResetAt === 'number' && Number.isFinite(settings.lastResetAt) ? settings.lastResetAt : Date.now(),
+    }
+  } catch {
+    return { enabled: false, lastResetAt: Date.now() }
+  }
+}
+
 function ProductListCard({ id, title, description, icon, products, writable, message, onSave, onAdd }: ProductListCardProps) {
   const [name, setName] = useState('')
   const [numericDrafts, setNumericDrafts] = useState<Record<string, string>>({})
+  const [autoResetSettings, setAutoResetSettings] = useState(() => readProductAutoResetSettings(`budget-tracker-${id}-auto-reset`))
   const priorityProducts = [...products].sort(
     (first, second) => Number(first.bought) - Number(second.bought)
       || Number(second.toBuy) - Number(first.toBuy),
@@ -178,6 +202,24 @@ function ProductListCard({ id, title, description, icon, products, writable, mes
     (sum, product) => sum + (isGroceryList && (!product.toBuy || product.bought) ? 0 : product.stock * product.price),
     0,
   )
+
+  useEffect(() => {
+    localStorage.setItem(`budget-tracker-${id}-auto-reset`, JSON.stringify(autoResetSettings))
+  }, [autoResetSettings, id])
+
+  useEffect(() => {
+    if (!autoResetSettings.enabled || !writable || Date.now() - autoResetSettings.lastResetAt < productAutoResetInterval) return
+    const hasBoughtProducts = products.some((product) => product.bought)
+    const saved = hasBoughtProducts ? onSave(products.map((product) => ({ ...product, bought: false }))) : true
+    if (saved) setAutoResetSettings((current) => ({ ...current, lastResetAt: Date.now() }))
+  }, [autoResetSettings.enabled, autoResetSettings.lastResetAt, onSave, products, writable])
+
+  function toggleAutoReset(enabled: boolean) {
+    setAutoResetSettings((current) => ({
+      enabled,
+      lastResetAt: enabled ? Date.now() : current.lastResetAt,
+    }))
+  }
 
   function addProduct(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -212,6 +254,7 @@ function ProductListCard({ id, title, description, icon, products, writable, mes
         <div><h2 id={`${id}-heading`}>{title}</h2><p>{description}</p></div>
         <div className="product-list-total"><span>{isGroceryList ? 'To buy total' : 'Stock value'}</span><div className="product-list-total-value"><strong>{currency.format(total)}</strong><span className="estimate-only">ESTIMATE ONLY</span></div></div>
         <span className="grocery-priority-count">{products.filter((product) => product.toBuy && !product.bought).length} priority to buy</span>
+        <label className="grocery-auto-reset"><input type="checkbox" checked={autoResetSettings.enabled} disabled={!writable} onChange={(event) => toggleAutoReset(event.target.checked)} />Auto-reset bought items every 5 days</label>
       </div>
       <form className="grocery-form" onSubmit={addProduct}>
         <input aria-label={`${title} product name`} value={name} onChange={(event) => setName(event.target.value)} placeholder="Add a product…" required disabled={!writable} />

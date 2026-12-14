@@ -53,6 +53,8 @@
 .budget-card.product-list-card .grocery-card-header > div { min-width: 0; padding: 0; }
 .grocery-card-header h2 { margin-bottom: 3px; }
 .grocery-card-header p:last-child { margin: 0; }
+.grocery-auto-reset { display: inline-flex; align-items: center; gap: 7px; color: var(--calm-muted); font-size: 12px; font-weight: 650; white-space: nowrap; }
+.grocery-auto-reset input { width: 16px; height: 16px; margin: 0; accent-color: var(--calm-accent); }
 .product-list-total { display: flex; flex-direction: column; gap: 2px; margin-left: auto; padding: 6px 11px; border: 1px solid #dce5d8; border-radius: 9px; background: #f7faf4; white-space: nowrap; }
 .product-list-total span { color: #78867c; font-size: 10px; font-weight: 700; text-transform: uppercase; }
 .product-list-total strong { color: #33463c; font-size: 15px; }
@@ -1239,7 +1241,8 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 	.budgets-total-label { flex-wrap: wrap; white-space: normal; }
 	.budget-card.product-list-card .grocery-card-header { display: grid; grid-template-columns: 44px minmax(0, 1fr); }
 	.budget-card.product-list-card .grocery-card-header > .product-list-total,
-	.budget-card.product-list-card .grocery-card-header > .grocery-priority-count { grid-column: 1 / -1; margin-left: 0; }
+	.budget-card.product-list-card .grocery-card-header > .grocery-priority-count,
+	.budget-card.product-list-card .grocery-card-header > .grocery-auto-reset { grid-column: 1 / -1; margin-left: 0; }
 	.product-list-total { width: 100%; }
 	.product-list-total-value { flex-wrap: wrap; }
 	.grocery-form, .bill-form, .budget-item-form { grid-template-columns: minmax(0, 1fr); }
