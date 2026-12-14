@@ -78,12 +78,13 @@ type BudgetItemsCardProps = {
   items: BudgetListItem[]
   writable: boolean
   onChange: (items: BudgetListItem[]) => void
+  totalDivisor?: number
 }
 
-function BudgetItemsCard({ id, title, description, icon, items, writable, onChange }: BudgetItemsCardProps) {
+function BudgetItemsCard({ id, title, description, icon, items, writable, onChange, totalDivisor = 1 }: BudgetItemsCardProps) {
   const [draft, setDraft] = useState('')
   const [amountDrafts, setAmountDrafts] = useState<Record<string, string>>({})
-  const total = items.reduce((sum, item) => sum + item.amount, 0)
+  const total = items.reduce((sum, item) => sum + item.amount, 0) / totalDivisor
 
   function addItem(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -126,6 +127,59 @@ function BudgetItemsCard({ id, title, description, icon, items, writable, onChan
         </li>
       ))}</ul>}
     </article>
+  )
+}
+
+type IncomeEntryCardProps = {
+  id: string
+  title: string
+  entryPlaceholder: string
+  items: BudgetListItem[]
+  writable: boolean
+  onChange: (items: BudgetListItem[]) => void
+}
+
+function IncomeEntryCard({ id, title, entryPlaceholder, items, writable, onChange }: IncomeEntryCardProps) {
+  const [name, setName] = useState('')
+  const [amount, setAmount] = useState('')
+  const total = items.reduce((sum, item) => sum + item.amount, 0)
+  const numericAmount = Number(amount)
+
+  function addEntry(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const trimmedName = name.trim()
+    if (!trimmedName || !Number.isFinite(numericAmount) || numericAmount <= 0) return
+    onChange([...items, {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+      name: trimmedName,
+      amount: numericAmount,
+    }])
+    setName('')
+    setAmount('')
+  }
+
+  return (
+    <section className="history-panel salary-card" aria-labelledby={`${id}-heading`}>
+      <div className="section-heading">
+        <div><h2 id={`${id}-heading`}>{title}</h2><p className="muted">Track each entry amount</p></div>
+        <strong className="budget-items-total">{currency.format(total)}</strong>
+      </div>
+      <form className="budget-item-form salary-item-form" onSubmit={addEntry}>
+        <input aria-label="Entry name" value={name} onChange={(event) => setName(event.target.value)} placeholder={entryPlaceholder} required disabled={!writable} />
+        <label className="salary-amount-field">Amount
+          <input aria-label="Entry amount" type="text" inputMode="decimal" pattern="[0-9]+([.][0-9]{1,2})?" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="₱ 0.00" required disabled={!writable} />
+        </label>
+        <button className="add-button" type="submit" disabled={!writable || !name.trim() || !Number.isFinite(numericAmount) || numericAmount <= 0}>Add</button>
+      </form>
+      {!items.length && <p className="budget-items-empty">No entries yet.</p>}
+      {!!items.length && <ul className="budget-items-list">{items.map((item) => (
+        <li key={item.id}>
+          <span>{item.name}</span>
+          <strong className="income-amount">{currency.format(item.amount)}</strong>
+          <button type="button" aria-label={`Remove ${item.name} entry`} disabled={!writable} onClick={() => onChange(items.filter((current) => current.id !== item.id))}>×</button>
+        </li>
+      ))}</ul>}
+    </section>
   )
 }
 
@@ -412,7 +466,7 @@ function formatDate(date: string) {
 
 // Render the complete budget dashboard.
 function App() {
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'budgets'>('dashboard')
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'budgets' | 'income'>('dashboard')
   const [theme, setTheme] = useState<'light' | 'dark'>('light')
   const [fontSizeScale, setFontSizeScale] = useState(1)
   const [showIntro, setShowIntro] = useState(true)
@@ -420,7 +474,12 @@ function App() {
   const [familyItems, setFamilyItems] = useState<BudgetListItem[]>([])
   const [allowanceItems, setAllowanceItems] = useState<BudgetListItem[]>([])
   const [seldomItems, setSeldomItems] = useState<BudgetListItem[]>([])
-  function changeTab(tab: 'dashboard' | 'budgets') {
+  const [quarterlyExpenses, setQuarterlyExpenses] = useState<BudgetListItem[]>([])
+  const [semiMonthlySalary, setSemiMonthlySalary] = useState<BudgetListItem[]>([])
+  const [secondHalfSalary, setSecondHalfSalary] = useState<BudgetListItem[]>([])
+  const [semiAnnualFundsProfit, setSemiAnnualFundsProfit] = useState<BudgetListItem[]>([])
+  const [secondHalfYearProfit, setSecondHalfYearProfit] = useState<BudgetListItem[]>([])
+  function changeTab(tab: 'dashboard' | 'budgets' | 'income') {
     setActiveTab(tab)
     if (window.matchMedia('(max-width: 760px)').matches) window.scrollTo({ top: 0, behavior: 'auto' })
   }
@@ -516,6 +575,11 @@ function App() {
       familyItems,
       allowanceItems,
       seldomItems,
+      quarterlyExpenses,
+      semiMonthlySalary,
+      secondHalfSalary,
+      semiAnnualFundsProfit,
+      secondHalfYearProfit,
     }
   }
 
@@ -533,6 +597,11 @@ function App() {
     setFamilyItems(data.familyItems)
     setAllowanceItems(data.allowanceItems)
     setSeldomItems(data.seldomItems)
+    setQuarterlyExpenses(data.quarterlyExpenses)
+    setSemiMonthlySalary(data.semiMonthlySalary)
+    setSecondHalfSalary(data.secondHalfSalary)
+    setSemiAnnualFundsProfit(data.semiAnnualFundsProfit)
+    setSecondHalfYearProfit(data.secondHalfYearProfit)
   }
 
   // Apply the selected theme to the page for the current session.
@@ -553,7 +622,7 @@ function App() {
       .catch((error: unknown) => {
         setDatabaseMessage(error instanceof Error ? error.message : 'Unable to save budget lists to the Excel workbook.')
       })
-  }, [directoryHandle, workbookReady, groceryState.products, nonGroceryState.products, firstBillState.bills, secondBillState.bills, familyItems, allowanceItems, seldomItems])
+  }, [directoryHandle, workbookReady, groceryState.products, nonGroceryState.products, firstBillState.bills, secondBillState.bills, familyItems, allowanceItems, seldomItems, quarterlyExpenses, semiMonthlySalary, secondHalfSalary, semiAnnualFundsProfit, secondHalfYearProfit])
 
   function saveTodoItems(items: TodoItem[]) {
     try {
@@ -616,6 +685,21 @@ function App() {
     return summary
   // Perform this step in the dashboard calculation or state update.
   }, { income: 0, expense: 0 }), [transactions])
+
+  // Sum the totals from each income card on the Income tab to reflect the overall
+  // income captured in the workbook’s dedicated income planning sections.
+  const incomeCardTotal = useMemo(() => {
+    const salaryAndOtherIncome = [semiMonthlySalary, secondHalfSalary].reduce(
+      (sum, items) => sum + items.reduce((cardTotal, item) => cardTotal + item.amount, 0),
+      0,
+    )
+    const halfYearProfitTotal = [semiAnnualFundsProfit, secondHalfYearProfit].reduce(
+      (sum, items) => sum + items.reduce((cardTotal, item) => cardTotal + item.amount, 0),
+      0,
+    )
+
+    return salaryAndOtherIncome + (halfYearProfitTotal / 12)
+  }, [semiMonthlySalary, secondHalfSalary, semiAnnualFundsProfit, secondHalfYearProfit])
 
   // Summarize the last 15 days so the dashboard can chart recent spending.
   const weeklyExpenditure = useMemo(() => {
@@ -696,6 +780,10 @@ function App() {
     }, {}), [transactions, activityDate])
   const activityDates = useMemo(() => [...new Set(transactions.map((transaction) => transaction.date))]
     .sort((first, second) => second.localeCompare(first)), [transactions])
+  const incomeTransactions = useMemo(
+    () => transactions.filter((transaction) => transaction.type === 'income'),
+    [transactions],
+  )
 
   // Compute summaryCards to hold a value used by the surrounding dashboard logic.
   const summaryCards = useMemo(() => {
@@ -1005,12 +1093,13 @@ function App() {
   const budgetOverallTotal = groceryProducts.reduce(
     (sum, product) => sum + (product.toBuy && !product.bought ? product.stock * product.price : 0),
     0,
-  ) + nonGroceryProducts.reduce((sum, product) => sum + product.stock * product.price, 0)
+  ) * 2 + nonGroceryProducts.reduce((sum, product) => sum + product.stock * product.price, 0) * 2
     + firstBills.reduce((sum, bill) => sum + bill.amount, 0)
     + secondBills.reduce((sum, bill) => sum + bill.amount, 0)
-    + familyItems.reduce((sum, item) => sum + item.amount, 0)
-    + allowanceItems.reduce((sum, item) => sum + item.amount, 0)
-    + seldomItems.reduce((sum, item) => sum + item.amount, 0)
+    + familyItems.reduce((sum, item) => sum + item.amount, 0) * 2
+    + allowanceItems.reduce((sum, item) => sum + item.amount, 0) * 2
+    + seldomItems.reduce((sum, item) => sum + item.amount, 0) / 12
+    + quarterlyExpenses.reduce((sum, item) => sum + item.amount, 0) / 3
 
   // Return the dashboard layout and its interactive controls.
   return (
@@ -1024,6 +1113,10 @@ function App() {
             <path className="intro-sprout-leaf intro-sprout-leaf-left" d="M40 51C23 52 13 43 12 29c15-2 26 7 28 22Z" />
             <path className="intro-sprout-leaf intro-sprout-leaf-right" d="M40 42C41 26 51 17 66 18c1 15-9 24-26 24Z" />
             <path className="intro-sprout-leaf intro-sprout-leaf-top" d="M39 34C29 22 31 10 41 2c11 9 11 21-2 33Z" />
+            <path className="intro-sprout-leaf intro-sprout-leaf-large-left" d="M36 49C18 46 7 35 5 19c14 2 28 15 31 30Z" />
+            <path className="intro-sprout-leaf intro-sprout-leaf-large-right" d="M46 48C60 39 68 27 71 11c-12 2-26 17-29 37Z" />
+            <path className="intro-sprout-leaf intro-sprout-leaf-lower" d="M38 58C27 62 17 71 11 84c15 0 25-10 29-26Z" />
+            <path className="intro-sprout-leaf intro-sprout-leaf-upper-left" d="M33 32C21 22 18 12 24 3c12 8 16 18 9 29Z" />
           </svg>
         </div>
         <p className="intro-brand-name">Risen7</p>
@@ -1038,6 +1131,7 @@ function App() {
       <nav className="main-tabs" role="tablist" aria-label="Main sections">
         <button id="dashboard-tab" className={activeTab === 'dashboard' ? 'main-tab active' : 'main-tab'} type="button" role="tab" aria-selected={activeTab === 'dashboard'} aria-controls="dashboard-content" onClick={() => changeTab('dashboard')}>Dashboard</button>
         <button id="budgets-tab" className={activeTab === 'budgets' ? 'main-tab active' : 'main-tab'} type="button" role="tab" aria-selected={activeTab === 'budgets'} aria-controls="budgets-content" onClick={() => changeTab('budgets')}>Budgets</button>
+        <button id="income-tab" className={activeTab === 'income' ? 'main-tab active' : 'main-tab'} type="button" role="tab" aria-selected={activeTab === 'income'} aria-controls="income-content" onClick={() => changeTab('income')}>Income</button>
       </nav>
       {activeTab === 'dashboard' ? <div id="dashboard-content" role="tabpanel" aria-labelledby="dashboard-tab">
       {/* Show the current day and selected reporting month. */}
@@ -1124,7 +1218,7 @@ function App() {
         </div></div>
       {/* Show each archived group, its saved totals, and its expandable transaction list. */}
       <section className="history-panel"><div className="section-heading"><div><h2>Expense history</h2><p className="muted">Transactions saved from recent activity</p></div><span className="history-count">{history.filter((transaction) => transaction.category !== 'Summary').length}</span></div>{summaryCards.length ? summaryCards.map((summary) => { const isCollapsed = collapsedGroups[summary.title] ?? true; return <div className="weekly-panel" key={summary.title}><div className="section-heading collapsible-header"><div><h2>{summary.title}</h2><p className="muted">Saved totals for this archive</p></div><button className="collapse-toggle" type="button" onClick={() => setCollapsedGroups((current) => ({ ...current, [summary.title]: !isCollapsed }))}>{isCollapsed ? 'Expand' : 'Collapse'}</button></div><div className="stats-grid"><article className="stat-card"><div className="stat-label"><span className="dot income-dot" />Total income</div><strong>{currency.format(summary.income)}</strong></article><article className="stat-card"><div className="stat-label"><span className="dot expense-dot" />Total expenses</div><strong>{currency.format(summary.expense)}</strong></article><article className="stat-card balance"><div className="stat-label">Available balance <span className="info">i</span></div><strong>{currency.format(summary.balance)}</strong></article></div>{!isCollapsed && summary.entries?.length ? <div className="history-list"><div className="history-group"><h3>Saved transactions</h3>{summary.entries.map((transaction) => <div className="transaction" key={`${transaction.id}-${transaction.date}-${transaction.historyTitle}`}><div className={`transaction-icon ${transaction.type}`}>{transaction.type === 'income' ? '↙' : '↗'}</div><div className="transaction-info"><strong>{transaction.title}</strong><span>{formatDate(transaction.date)} · {transaction.category}</span></div><div className={transaction.type === 'income' ? 'amount income-amount' : 'amount'}>{transaction.type === 'income' ? '+' : '-'}{currency.format(transaction.amount)}</div></div>)}</div></div> : null}</div> }) : <p className="muted">No saved transactions yet.</p>}</section>
-      </div> : <section id="budgets-content" className="budgets-page" role="tabpanel" aria-labelledby="budgets-tab">
+      </div> : activeTab === 'budgets' ? <section id="budgets-content" className="budgets-page" role="tabpanel" aria-labelledby="budgets-tab">
         <div className="budgets-heading" data-scroll-reveal>
           <div>
             <p className="eyebrow">Plan your spending</p>
@@ -1162,7 +1256,35 @@ function App() {
           <BudgetItemsCard id="family" title="Family bonding/Events" description="Make room for memories" icon="💛" items={familyItems} writable={Boolean(directoryHandle) && workbookReady} onChange={setFamilyItems} />
           <BudgetItemsCard id="allowance" title="15days allowance" description="Payday planning" icon="💵" items={allowanceItems} writable={Boolean(directoryHandle) && workbookReady} onChange={setAllowanceItems} />
           <BudgetItemsCard id="seldom" title="Seldom buys" description="Occasional purchases" icon="✨" items={seldomItems} writable={Boolean(directoryHandle) && workbookReady} onChange={setSeldomItems} />
+          <BudgetItemsCard id="quarterly" title="Quarterly Expenses" description="Plan ahead each quarter" icon="🗓️" items={quarterlyExpenses} writable={Boolean(directoryHandle) && workbookReady} onChange={setQuarterlyExpenses} totalDivisor={3} />
         </div>
+      </section> : <section id="income-content" className="budgets-page" role="tabpanel" aria-labelledby="income-tab">
+        <div className="budgets-heading" data-scroll-reveal>
+          <div>
+            <p className="eyebrow">Track what you earn</p>
+            <div className="budgets-title-row"><h1>Income</h1><span className="budgets-total-label"><span>Total income</span><strong>{currency.format(incomeCardTotal)}</strong></span></div>
+            <p className="muted">Review income transactions saved in your ledger.</p>
+          </div>
+        </div>
+        {!directoryHandle && <p className="database-error" role="alert">Choose an Excel database folder from the Dashboard to save and edit salary entries.</p>}
+        {databaseMessage && <p className="database-error" role="alert">{databaseMessage}</p>}
+        <IncomeEntryCard id="first-half-salary" title="1st-15th Days Salary" entryPlaceholder="e.g. First payday" items={semiMonthlySalary} writable={Boolean(directoryHandle) && workbookReady} onChange={setSemiMonthlySalary} />
+        <IncomeEntryCard id="second-half-salary" title="16th-30th Days Salary" entryPlaceholder="e.g. Second payday" items={secondHalfSalary} writable={Boolean(directoryHandle) && workbookReady} onChange={setSecondHalfSalary} />
+        <IncomeEntryCard id="semi-annual-funds-profit" title="1st half year profit" entryPlaceholder="e.g. Mid-year profit" items={semiAnnualFundsProfit} writable={Boolean(directoryHandle) && workbookReady} onChange={setSemiAnnualFundsProfit} />
+        <IncomeEntryCard id="second-half-year-profit" title="2nd half year profit" entryPlaceholder="e.g. Year-end profit" items={secondHalfYearProfit} writable={Boolean(directoryHandle) && workbookReady} onChange={setSecondHalfYearProfit} />
+        <section className="history-panel" aria-label="Income transactions">
+          <div className="section-heading">
+            <div><h2>Income transactions</h2><p className="muted">{incomeTransactions.length} entries</p></div>
+          </div>
+          {incomeTransactions.length ? <div className="history-list">{incomeTransactions.map((transaction) => (
+            <div className="transaction" key={transaction.id}>
+              <div className="transaction-icon income" aria-hidden="true">↙</div>
+              <div className="transaction-info"><strong>{transaction.title}</strong><span>{formatDate(transaction.date)} · {transaction.category}</span></div>
+              <div className="amount income-amount">+{currency.format(transaction.amount)}</div>
+              <button className="delete-button" type="button" aria-label={`Delete ${transaction.title}`} onClick={() => save(transactions.filter((item) => item.id !== transaction.id))}>×</button>
+            </div>
+          ))}</div> : <p className="muted">No income transactions yet. Add income from the Dashboard.</p>}
+        </section>
       </section>}
     </main>
   )
