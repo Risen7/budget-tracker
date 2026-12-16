@@ -1,3 +1,5 @@
+/*https://neumorphism.io/#eca2a2   - cool effects CSS*/
+
 /* Style .weekly-panel using the declarations on this line. */
 .weekly-panel { background: #f9faf7; border: 1px solid #e7ece4; border-radius: 12px; padding: 16px 16px 12px; margin-bottom: 22px; }
 
@@ -63,6 +65,23 @@
 .product-list-total-value { display: flex; align-items: baseline; gap: 8px; }
 .product-list-total-value .estimate-only { color: #a17832; font-size: 9px; letter-spacing: .35px; }
 .grocery-priority-count { padding: 7px 11px; border: 1px solid #f0c8c8; border-radius: 999px; background: #fff3f2; color: #a51c26; font-size: 12px; font-weight: 800; white-space: nowrap; }
+.grocery-summary-toggle, .grocery-summary-actions button { min-height: 36px; padding: 7px 11px; border: 1px solid #dce5d8; border-radius: 7px; background: #f7faf4; color: #344139; font-size: 12px; font-weight: 700; cursor: pointer; }
+.grocery-summary-toggle:hover:not(:disabled), .grocery-summary-actions button:hover { border-color: #bd202b; color: #a51c26; }
+.grocery-summary-toggle:disabled { cursor: not-allowed; opacity: .5; }
+.grocery-summary { margin-top: 16px; padding: 16px; border: 1px solid #dce5d8; border-radius: 9px; background: #fbfcfa; }
+.grocery-summary-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.grocery-summary-heading h3 { margin: 0 0 4px; color: #344139; font-size: 16px; }
+.grocery-summary-heading p { margin: 0; color: #78867c; font-size: 13px; }
+.grocery-summary-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.grocery-summary ul { display: grid; margin: 14px 0 0; padding: 0; list-style: none; }
+.grocery-summary li { display: grid; grid-template-columns: 24px minmax(0, 1fr) max-content max-content; align-items: center; gap: 10px; min-height: 42px; padding: 6px 4px; border-top: 1px solid #e8ede7; color: #344139; font-size: 13px; }
+.grocery-summary-check { display: grid; width: 24px; height: 28px; place-items: center; margin: 0; cursor: pointer; }
+.grocery-summary-check input { width: 18px; height: 18px; margin: 0; accent-color: #bd202b; }
+.grocery-summary-name { display: flex; align-items: baseline; gap: 8px; min-width: 0; overflow: hidden; }
+.grocery-summary-name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.grocery-summary li small { color: #78867c; font-size: 12px; white-space: nowrap; }
+.grocery-summary-quantity, .grocery-summary-item-total { white-space: nowrap; }
+.grocery-summary-item-total { flex: 0 0 auto; }
 .grocery-form { display: grid; grid-template-columns: minmax(180px, 1fr) auto; align-items: end; gap: 10px; margin-top: 16px; }
 .grocery-form label { min-width: 0; margin: 0; }
 .grocery-form input { min-width: 0; }
@@ -148,6 +167,14 @@
 :root[data-theme='dark'] .grocery-empty { color: #b0a5a2; }
 :root[data-theme='dark'] .grocery-error { color: #ff9ba2; }
 :root[data-theme='dark'] .grocery-priority-count { background: #392729; border-color: #704044; color: #ffabb0; }
+:root[data-theme='dark'] .grocery-summary-toggle,
+:root[data-theme='dark'] .grocery-summary-actions button { background: #302526; border-color: #54393b; color: #eee8e6; }
+:root[data-theme='dark'] .grocery-summary { background: #252121; border-color: #393333; }
+:root[data-theme='dark'] .grocery-summary-heading h3,
+:root[data-theme='dark'] .grocery-summary li { color: #eee8e6; }
+:root[data-theme='dark'] .grocery-summary-heading p,
+:root[data-theme='dark'] .grocery-summary li small { color: #b0a5a2; }
+:root[data-theme='dark'] .grocery-summary li { border-color: #393333; }
 :root[data-theme='dark'] .product-list-total { background: #242a24; border-color: #41483d; }
 :root[data-theme='dark'] .product-list-total span { color: #b0a5a2; }
 :root[data-theme='dark'] .product-list-total strong { color: #d9f36a; }
@@ -170,6 +197,11 @@
   .budget-card { min-height: 150px; }
   .budget-card.product-list-card { min-height: 0; padding: 18px 14px; }
   .budget-card.product-list-card .grocery-card-header { flex-wrap: wrap; }
+	.grocery-summary-toggle { margin-left: auto; }
+	.grocery-summary-heading { align-items: flex-start; flex-direction: column; }
+	.grocery-summary li { grid-template-columns: 20px minmax(0, 1fr) max-content max-content; gap: 6px; padding-right: 0; padding-left: 0; font-size: 12px; }
+	.grocery-summary-name { gap: 5px; }
+	.grocery-summary li small { font-size: 11px; }
   .product-list-total { margin-left: auto; }
   .budget-card.bills-editor { padding: 18px 14px; }
   .bill-card-header { gap: 9px; }

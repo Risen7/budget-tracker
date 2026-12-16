@@ -233,6 +233,7 @@ function readProductAutoResetSettings(storageKey: string): ProductAutoResetSetti
 function ProductListCard({ id, title, description, icon, products, writable, message, onSave, onAdd }: ProductListCardProps) {
   const [name, setName] = useState('')
   const [numericDrafts, setNumericDrafts] = useState<Record<string, string>>({})
+  const [summaryVisible, setSummaryVisible] = useState(false)
   const [autoResetSettings, setAutoResetSettings] = useState(() => readProductAutoResetSettings(`budget-tracker-${id}-auto-reset`))
   const priorityProducts = [...products].sort(
     (first, second) => Number(first.bought) - Number(second.bought)
@@ -256,6 +257,8 @@ function ProductListCard({ id, title, description, icon, products, writable, mes
     (sum, product) => sum + (isGroceryList && (!product.toBuy || product.bought) ? 0 : product.stock * product.price),
     0,
   )
+  const toBuyProducts = products.filter((product) => product.toBuy && !product.bought)
+  const toBuyTotal = toBuyProducts.reduce((sum, product) => sum + product.stock * product.price, 0)
 
   useEffect(() => {
     localStorage.setItem(`budget-tracker-${id}-auto-reset`, JSON.stringify(autoResetSettings))
@@ -301,6 +304,87 @@ function ProductListCard({ id, title, description, icon, products, writable, mes
     })
   }
 
+  function getSummaryText() {
+    const itemLines = toBuyProducts.map((product) => {
+      const store = isGroceryList ? ` (${product.store ?? 'Other'})` : ''
+      return `- ${product.name}${store} | Qty ${product.stock} | ${currency.format(product.price)} each | ${currency.format(product.stock * product.price)}`
+    })
+    return [
+      `${title} to-buy summary`,
+      new Date().toLocaleDateString(),
+      `${toBuyProducts.length} items | Estimated total: ${currency.format(toBuyTotal)}`,
+      '',
+      ...itemLines,
+    ].join('\n')
+  }
+
+  function saveSummaryText() {
+    const file = new Blob([getSummaryText()], { type: 'text/plain;charset=utf-8' })
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(file)
+    link.download = `${id}-to-buy-summary.txt`
+    link.click()
+    URL.revokeObjectURL(link.href)
+  }
+
+  function saveSummaryScreenshot() {
+    const canvas = document.createElement('canvas')
+    const scale = 2
+    const width = 900
+    const rowHeight = 48
+    const height = 190 + toBuyProducts.length * rowHeight
+    canvas.width = width * scale
+    canvas.height = height * scale
+    const context = canvas.getContext('2d')
+    if (!context) return
+    context.scale(scale, scale)
+    context.fillStyle = '#ffffff'
+    context.fillRect(0, 0, width, height)
+    context.fillStyle = '#bd202b'
+    context.fillRect(0, 0, width, 10)
+    context.fillStyle = '#25312b'
+    context.font = '700 30px Segoe UI, sans-serif'
+    context.fillText(`${title} to-buy summary`, 44, 58)
+    context.fillStyle = '#78867c'
+    context.font = '16px Segoe UI, sans-serif'
+    context.fillText(new Date().toLocaleDateString(), 44, 88)
+    context.fillStyle = '#344139'
+    context.font = '700 18px Segoe UI, sans-serif'
+    context.fillText(`${toBuyProducts.length} items`, 44, 132)
+    context.textAlign = 'right'
+    context.fillText(`Estimated total: ${currency.format(toBuyTotal)}`, width - 44, 132)
+    context.textAlign = 'left'
+    context.strokeStyle = '#e8ede7'
+    context.beginPath()
+    context.moveTo(44, 151)
+    context.lineTo(width - 44, 151)
+    context.stroke()
+    toBuyProducts.forEach((product, index) => {
+      const rowY = 181 + index * rowHeight
+      const store = isGroceryList ? ` · ${product.store ?? 'Other'}` : ''
+      context.fillStyle = '#344139'
+      context.font = '600 16px Segoe UI, sans-serif'
+      context.fillText(`${product.name}${store}`, 44, rowY, 500)
+      context.fillStyle = '#78867c'
+      context.font = '14px Segoe UI, sans-serif'
+      context.fillText(`Qty ${product.stock} × ${currency.format(product.price)}`, 44, rowY + 20)
+      context.fillStyle = '#344139'
+      context.font = '600 15px Segoe UI, sans-serif'
+      context.textAlign = 'right'
+      context.fillText(currency.format(product.stock * product.price), width - 44, rowY + 7)
+      context.textAlign = 'left'
+      context.strokeStyle = '#edf0ec'
+      context.beginPath()
+      context.moveTo(44, rowY + 31)
+      context.lineTo(width - 44, rowY + 31)
+      context.stroke()
+    })
+    const link = document.createElement('a')
+    link.href = canvas.toDataURL('image/png')
+    link.download = `${id}-to-buy-summary.png`
+    link.click()
+  }
+
   return (
     <article className="budget-card product-list-card">
       <div className="grocery-card-header">
@@ -308,12 +392,22 @@ function ProductListCard({ id, title, description, icon, products, writable, mes
         <div><h2 id={`${id}-heading`}>{title}</h2><p>{description}</p></div>
         <div className="product-list-total"><span>{isGroceryList ? 'To buy total' : 'Stock value'}</span><div className="product-list-total-value"><strong>{currency.format(total)}</strong><span className="estimate-only">ESTIMATE ONLY</span></div></div>
         <span className="grocery-priority-count">{products.filter((product) => product.toBuy && !product.bought).length} priority to buy</span>
+        <button className="grocery-summary-toggle" type="button" disabled={!toBuyProducts.length} aria-expanded={summaryVisible} onClick={() => setSummaryVisible((visible) => !visible)}>{summaryVisible ? 'Hide summary' : 'Summarize to buy'}</button>
         <label className="grocery-auto-reset"><input type="checkbox" checked={autoResetSettings.enabled} disabled={!writable} onChange={(event) => toggleAutoReset(event.target.checked)} />Auto-reset bought items every 5 days</label>
       </div>
       <form className="grocery-form" onSubmit={addProduct}>
         <input aria-label={`${title} product name`} value={name} onChange={(event) => setName(event.target.value)} placeholder="Add a product…" required disabled={!writable} />
         <button className="add-button grocery-add-button" type="submit" aria-label={`Add ${title} product`} disabled={!writable || !name.trim()}>+ Add</button>
       </form>
+      {summaryVisible && <section className="grocery-summary" aria-label={`${title} to-buy summary`} aria-live="polite">
+        <div className="grocery-summary-heading"><div><h3>{title} to-buy summary</h3><p>{toBuyProducts.length} {toBuyProducts.length === 1 ? 'item' : 'items'} · Estimated total {currency.format(toBuyTotal)}</p></div><div className="grocery-summary-actions"><button type="button" onClick={saveSummaryText}>Save list</button><button type="button" onClick={saveSummaryScreenshot}>Save screenshot</button></div></div>
+        <ul>{toBuyProducts.map((product) => <li key={product.id}>
+          <label className="grocery-summary-check"><input type="checkbox" checked={product.bought} disabled={!writable} aria-label={`Mark ${product.name} as bought`} onChange={(event) => onSave(products.map((item) => item.id === product.id ? { ...item, bought: event.target.checked } : item))} /></label>
+          <span className="grocery-summary-name" title={product.name}><strong>{product.name}</strong>{isGroceryList && <small>{product.store ?? 'Other'}</small>}</span>
+          <small className="grocery-summary-quantity">Qty {product.stock} × {currency.format(product.price)}</small>
+          <strong className="grocery-summary-item-total">{currency.format(product.stock * product.price)}</strong>
+        </li>)}</ul>
+      </section>}
       {message && <p className="grocery-error" role="alert">{message}</p>}
       {!products.length && <p className="grocery-empty">No products yet. Add a product to get started.</p>}
       {!!products.length && (isGroceryList ? storeGroups.map(({ store, products: storeProducts, total: storeTotal }) => (
