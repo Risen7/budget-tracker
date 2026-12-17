@@ -560,7 +560,7 @@ function formatDate(date: string) {
 
 // Render the complete budget dashboard.
 function App() {
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'budgets' | 'income'>('dashboard')
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'budgets' | 'income' | 'savings'>('dashboard')
   const [theme, setTheme] = useState<'light' | 'dark'>('light')
   const [fontSizeScale, setFontSizeScale] = useState(1)
   const [showIntro, setShowIntro] = useState(true)
@@ -573,7 +573,14 @@ function App() {
   const [secondHalfSalary, setSecondHalfSalary] = useState<BudgetListItem[]>([])
   const [semiAnnualFundsProfit, setSemiAnnualFundsProfit] = useState<BudgetListItem[]>([])
   const [secondHalfYearProfit, setSecondHalfYearProfit] = useState<BudgetListItem[]>([])
-  function changeTab(tab: 'dashboard' | 'budgets' | 'income') {
+  const [travelBondingSavings, setTravelBondingSavings] = useState<BudgetListItem[]>([])
+  const [investmentSavings, setInvestmentSavings] = useState<BudgetListItem[]>([])
+  const [birthdaySavings, setBirthdaySavings] = useState<BudgetListItem[]>([])
+  const [houseImprovementSavings, setHouseImprovementSavings] = useState<BudgetListItem[]>([])
+  const [christmasSavings, setChristmasSavings] = useState<BudgetListItem[]>([])
+  const [schoolingSavings, setSchoolingSavings] = useState<BudgetListItem[]>([])
+  const [otherSavings, setOtherSavings] = useState<BudgetListItem[]>([])
+  function changeTab(tab: 'dashboard' | 'budgets' | 'income' | 'savings') {
     setActiveTab(tab)
     if (window.matchMedia('(max-width: 760px)').matches) window.scrollTo({ top: 0, behavior: 'auto' })
   }
@@ -674,6 +681,13 @@ function App() {
       secondHalfSalary,
       semiAnnualFundsProfit,
       secondHalfYearProfit,
+      travelBondingSavings,
+      investmentSavings,
+      birthdaySavings,
+      houseImprovementSavings,
+      christmasSavings,
+      schoolingSavings,
+      otherSavings,
     }
   }
 
@@ -696,6 +710,13 @@ function App() {
     setSecondHalfSalary(data.secondHalfSalary)
     setSemiAnnualFundsProfit(data.semiAnnualFundsProfit)
     setSecondHalfYearProfit(data.secondHalfYearProfit)
+    setTravelBondingSavings(data.travelBondingSavings)
+    setInvestmentSavings(data.investmentSavings)
+    setBirthdaySavings(data.birthdaySavings)
+    setHouseImprovementSavings(data.houseImprovementSavings)
+    setChristmasSavings(data.christmasSavings)
+    setSchoolingSavings(data.schoolingSavings)
+    setOtherSavings(data.otherSavings)
   }
 
   // Apply the selected theme to the page for the current session.
@@ -716,7 +737,7 @@ function App() {
       .catch((error: unknown) => {
         setDatabaseMessage(error instanceof Error ? error.message : 'Unable to save budget lists to the Excel workbook.')
       })
-  }, [directoryHandle, workbookReady, groceryState.products, nonGroceryState.products, firstBillState.bills, secondBillState.bills, familyItems, allowanceItems, seldomItems, quarterlyExpenses, semiMonthlySalary, secondHalfSalary, semiAnnualFundsProfit, secondHalfYearProfit])
+  }, [directoryHandle, workbookReady, groceryState.products, nonGroceryState.products, firstBillState.bills, secondBillState.bills, familyItems, allowanceItems, seldomItems, quarterlyExpenses, semiMonthlySalary, secondHalfSalary, semiAnnualFundsProfit, secondHalfYearProfit, travelBondingSavings, investmentSavings, birthdaySavings, houseImprovementSavings, christmasSavings, schoolingSavings, otherSavings])
 
   function saveTodoItems(items: TodoItem[]) {
     try {
@@ -1195,6 +1216,16 @@ function App() {
     + seldomItems.reduce((sum, item) => sum + item.amount, 0) / 12
     + quarterlyExpenses.reduce((sum, item) => sum + item.amount, 0) / 3
 
+  const savingsOverallTotal = [
+    travelBondingSavings,
+    investmentSavings,
+    birthdaySavings,
+    houseImprovementSavings,
+    christmasSavings,
+    schoolingSavings,
+    otherSavings,
+  ].reduce((grandTotal, items) => grandTotal + items.reduce((sum, item) => sum + item.amount, 0), 0)
+
   // Return the dashboard layout and its interactive controls.
   return (
     // Wrap the complete dashboard in its centered page container.
@@ -1226,6 +1257,7 @@ function App() {
         <button id="dashboard-tab" className={activeTab === 'dashboard' ? 'main-tab active' : 'main-tab'} type="button" role="tab" aria-selected={activeTab === 'dashboard'} aria-controls="dashboard-content" onClick={() => changeTab('dashboard')}>Dashboard</button>
         <button id="budgets-tab" className={activeTab === 'budgets' ? 'main-tab active' : 'main-tab'} type="button" role="tab" aria-selected={activeTab === 'budgets'} aria-controls="budgets-content" onClick={() => changeTab('budgets')}>Budgets</button>
         <button id="income-tab" className={activeTab === 'income' ? 'main-tab active' : 'main-tab'} type="button" role="tab" aria-selected={activeTab === 'income'} aria-controls="income-content" onClick={() => changeTab('income')}>Income</button>
+        <button id="savings-tab" className={activeTab === 'savings' ? 'main-tab active' : 'main-tab'} type="button" role="tab" aria-selected={activeTab === 'savings'} aria-controls="savings-content" onClick={() => changeTab('savings')}>Savings</button>
       </nav>
       {activeTab === 'dashboard' ? <div id="dashboard-content" role="tabpanel" aria-labelledby="dashboard-tab">
       {/* Show the current day and selected reporting month. */}
@@ -1351,6 +1383,25 @@ function App() {
           <BudgetItemsCard id="allowance" title="15days allowance" description="Payday planning" icon="💵" items={allowanceItems} writable={Boolean(directoryHandle) && workbookReady} onChange={setAllowanceItems} />
           <BudgetItemsCard id="seldom" title="Seldom buys" description="Occasional purchases" icon="✨" items={seldomItems} writable={Boolean(directoryHandle) && workbookReady} onChange={setSeldomItems} />
           <BudgetItemsCard id="quarterly" title="Quarterly Expenses" description="Plan ahead each quarter" icon="🗓️" items={quarterlyExpenses} writable={Boolean(directoryHandle) && workbookReady} onChange={setQuarterlyExpenses} totalDivisor={3} />
+        </div>
+      </section> : activeTab === 'savings' ? <section id="savings-content" className="budgets-page" role="tabpanel" aria-labelledby="savings-tab">
+        <div className="budgets-heading" data-scroll-reveal>
+          <div>
+            <p className="eyebrow">Build for the future</p>
+            <div className="budgets-title-row"><h1>Savings</h1><span className="budgets-total-label"><span>Overall savings</span><strong>{currency.format(savingsOverallTotal)}</strong></span></div>
+            <p className="muted">Set aside money for goals, celebrations, and long-term plans.</p>
+          </div>
+        </div>
+        {!directoryHandle && <p className="database-error" role="alert">Choose an Excel database folder from the Dashboard to save and edit savings lists.</p>}
+        {databaseMessage && <p className="database-error" role="alert">{databaseMessage}</p>}
+        <div className="budget-cards">
+          <BudgetItemsCard id="travel-bonding-savings" title="Travel and bonding savings" description="Trips and meaningful moments" icon="✈️" items={travelBondingSavings} writable={Boolean(directoryHandle) && workbookReady} onChange={setTravelBondingSavings} />
+          <BudgetItemsCard id="investment-savings" title="Investment" description="Grow your long-term wealth" icon="📈" items={investmentSavings} writable={Boolean(directoryHandle) && workbookReady} onChange={setInvestmentSavings} />
+          <BudgetItemsCard id="birthday-savings" title="Birthdays" description="Gifts and birthday celebrations" icon="🎂" items={birthdaySavings} writable={Boolean(directoryHandle) && workbookReady} onChange={setBirthdaySavings} />
+          <BudgetItemsCard id="house-improvement-savings" title="House improvement" description="Repairs and home upgrades" icon="🏠" items={houseImprovementSavings} writable={Boolean(directoryHandle) && workbookReady} onChange={setHouseImprovementSavings} />
+          <BudgetItemsCard id="christmas-savings" title="Christmas celebration" description="Holiday gifts and gatherings" icon="🎄" items={christmasSavings} writable={Boolean(directoryHandle) && workbookReady} onChange={setChristmasSavings} />
+          <BudgetItemsCard id="schooling-savings" title="Schooling" description="Tuition and school expenses" icon="🎓" items={schoolingSavings} writable={Boolean(directoryHandle) && workbookReady} onChange={setSchoolingSavings} />
+          <BudgetItemsCard id="other-savings" title="Other savings" description="Goals that do not fit elsewhere" icon="🌱" items={otherSavings} writable={Boolean(directoryHandle) && workbookReady} onChange={setOtherSavings} />
         </div>
       </section> : <section id="income-content" className="budgets-page" role="tabpanel" aria-labelledby="income-tab">
         <div className="budgets-heading" data-scroll-reveal>

@@ -80,6 +80,13 @@ export type WorkbookData = {
   secondHalfSalary: BudgetListItem[]
   semiAnnualFundsProfit: BudgetListItem[]
   secondHalfYearProfit: BudgetListItem[]
+  travelBondingSavings: BudgetListItem[]
+  investmentSavings: BudgetListItem[]
+  birthdaySavings: BudgetListItem[]
+  houseImprovementSavings: BudgetListItem[]
+  christmasSavings: BudgetListItem[]
+  schoolingSavings: BudgetListItem[]
+  otherSavings: BudgetListItem[]
 // Close the current object, callback, or expression.
 }
 
@@ -340,6 +347,13 @@ async function createWorkbook(data: WorkbookData) {
   XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(budgetItemRows(data.secondHalfSalary)), '16th-30th Days Salary')
   XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(budgetItemRows(data.semiAnnualFundsProfit)), 'Semi-annual Funds Profit')
   XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(budgetItemRows(data.secondHalfYearProfit)), '2nd Half Year Profit')
+  XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(budgetItemRows(data.travelBondingSavings)), 'Travel and Bonding Savings')
+  XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(budgetItemRows(data.investmentSavings)), 'Investment Savings')
+  XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(budgetItemRows(data.birthdaySavings)), 'Birthday Savings')
+  XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(budgetItemRows(data.houseImprovementSavings)), 'House Improvement Savings')
+  XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(budgetItemRows(data.christmasSavings)), 'Christmas Savings')
+  XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(budgetItemRows(data.schoolingSavings)), 'Schooling Savings')
+  XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(budgetItemRows(data.otherSavings)), 'Other Savings')
   // Serialize the workbook as bytes that the browser file API can write.
   return XLSX.write(workbook, { bookType: 'xlsx', type: 'array' })
 // Close the current object, callback, or expression.
@@ -391,6 +405,13 @@ export async function loadWorkbook(handle: BrowserDirectoryHandle): Promise<Work
       secondHalfSalary: [],
       semiAnnualFundsProfit: [],
       secondHalfYearProfit: [],
+      travelBondingSavings: [],
+      investmentSavings: [],
+      birthdaySavings: [],
+      houseImprovementSavings: [],
+      christmasSavings: [],
+      schoolingSavings: [],
+      otherSavings: [],
     }
     // Wait for this asynchronous operation to complete before continuing.
     await writeWorkbook(handle, initialData)
@@ -444,6 +465,13 @@ export async function loadWorkbook(handle: BrowserDirectoryHandle): Promise<Work
     secondHalfSalary: readBudgetItems('16th-30th Days Salary'),
     semiAnnualFundsProfit: readBudgetItems('Semi-annual Funds Profit'),
     secondHalfYearProfit: readBudgetItems('2nd Half Year Profit'),
+    travelBondingSavings: readBudgetItems('Travel and Bonding Savings'),
+    investmentSavings: readBudgetItems('Investment Savings'),
+    birthdaySavings: readBudgetItems('Birthday Savings'),
+    houseImprovementSavings: readBudgetItems('House Improvement Savings'),
+    christmasSavings: readBudgetItems('Christmas Savings'),
+    schoolingSavings: readBudgetItems('Schooling Savings'),
+    otherSavings: readBudgetItems('Other Savings'),
   // Close the current object, callback, or expression.
   }
 // Close the current object, callback, or expression.
